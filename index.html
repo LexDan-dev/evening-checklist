@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Вечерний чек-лист</title>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Вечер">
+<meta name="theme-color" content="#0E0E12">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; background: #0E0E12; color: #C8C8D8;
+    font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+    padding: 0; min-height: 100vh; -webkit-user-select: none; user-select: none; }
+  body { padding-bottom: calc(90px + env(safe-area-inset-bottom)); padding-top: env(safe-area-inset-top); }
+  .wrap { max-width: 440px; margin: 0 auto; padding: 28px 18px 0; }
+  .eyebrow { color:#3A3A4A; font-size:12px; letter-spacing:2px; text-transform:uppercase; margin-bottom:6px; }
+  .title { color:#E8E8F0; font-size:20px; font-weight:300; }
+  .bar { margin-top:16px; height:2px; background:#1E1E28; border-radius:2px; overflow:hidden; }
+  .bar > div { height:100%; background:#7C6EFA; box-shadow:0 0 8px #7C6EFA; transition:width .5s cubic-bezier(.4,0,.2,1); }
+  .count { margin-top:6px; color:#3A3A4A; font-size:11px; letter-spacing:1px; }
+  .items { display:flex; flex-direction:column; gap:10px; margin-top:28px; transition:transform .6s cubic-bezier(.4,0,.2,1), opacity .6s; }
+  .items.flying { transform:translateX(120%); opacity:0; }
+  .row { display:flex; align-items:center; gap:14px; padding:16px 18px; border-radius:14px;
+    background:#16161E; border:1px solid #1E1E28; cursor:pointer; transition:background .3s, border .3s; }
+  .row.on { background:rgba(124,110,250,.07); border-color:rgba(124,110,250,.25); }
+  .box { width:22px; height:22px; border-radius:7px; border:1.5px solid #2E2E3E; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center; transition:all .2s; }
+  .row.on .box { border-color:#7C6EFA; background:#7C6EFA; box-shadow:0 0 8px rgba(124,110,250,.4); }
+  .box svg { display:none; } .row.on .box svg { display:block; }
+  .ic { font-size:18px; transition:opacity .3s; } .row.on .ic { opacity:.5; }
+  .lab { font-size:15px; color:#C8C8D8; letter-spacing:.2px; transition:color .3s; flex:1; }
+  .row.on .lab { color:#3A3A5A; text-decoration:line-through; }
+  .badge { font-size:10px; color:#3A3A5A; letter-spacing:.5px; text-transform:uppercase; }
+  .shimmer { animation:sh .9s ease-out forwards;
+    background:linear-gradient(90deg,#C8C8D8 0%,#C8C8D8 30%,#FF5E5E 40%,#FFB23E 48%,#FFE03E 56%,#5EFF8F 64%,#5EC8FF 72%,#B45EFF 80%,#3A3A5A 90%,#3A3A5A 100%);
+    background-size:300% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; }
+  @keyframes sh { from{background-position:150% 0;} to{background-position:-150% 0;} }
+  .footer { margin-top:28px; }
+  .status { text-align:center; font-size:12px; color:#2A2A3A; letter-spacing:.5px; }
+  .status.done { color:#7C6EFA; font-size:13px; letter-spacing:1px; text-transform:uppercase; }
+  .save { margin-top:20px; width:100%; padding:14px; border-radius:14px; border:none;
+    font-size:14px; font-weight:500; letter-spacing:.5px; color:#2E2E4E; background:#16161E; transition:all .4s; font-family:inherit; }
+  .save.able { background:#23233A; color:#fff; }
+  .save.all { background:#7C6EFA; color:#fff; box-shadow:0 4px 20px rgba(124,110,250,.3); }
+  .tabs { position:fixed; bottom:0; left:0; right:0; display:flex; max-width:440px; margin:0 auto;
+    border-top:1px solid #1A1A24; background:rgba(14,14,18,.92); -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+    padding:10px 12px calc(24px + env(safe-area-inset-bottom)); }
+  .tab { flex:1; background:none; border:none; color:#3A3A4A; display:flex; flex-direction:column;
+    align-items:center; gap:4px; transition:color .25s; font-family:inherit; }
+  .tab.active { color:#7C6EFA; }
+  .tab .sym { font-size:18px; } .tab .tl { font-size:11px; letter-spacing:.5px; }
+  .toast { position:fixed; bottom:calc(96px + env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%);
+    background:#1C1C28; border:1px solid rgba(124,110,250,.3); color:#C8C8D8; font-size:13px;
+    padding:12px 18px; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,.4); white-space:nowrap;
+    opacity:0; transition:opacity .35s; pointer-events:none; z-index:10; }
+  .toast.show { opacity:1; }
+  .stat { display:flex; gap:10px; margin-bottom:24px; }
+  .stat > div { flex:1; background:#16161E; border-radius:14px; padding:16px; border:1px solid #1E1E28; }
+  .stat .n { font-size:26px; font-weight:300; } .stat .l { color:#3A3A4A; font-size:11px; margin-top:2px; }
+  .sec { color:#5A5A6A; font-size:12px; letter-spacing:1px; text-transform:uppercase; margin:0 0 10px; }
+  .prow { display:flex; align-items:center; gap:11px; padding:11px 14px; border-radius:11px; background:#16161E; border:1px solid #1E1E28; margin-bottom:7px; }
+  .prow .pb { margin-top:5px; height:3px; background:#1E1E28; border-radius:2px; overflow:hidden; }
+  .prow .pb > div { height:100%; border-radius:2px; }
+  .drow { border-radius:12px; background:#16161E; border:1px solid #1E1E28; overflow:hidden; margin-bottom:8px; }
+  .dhead { display:flex; align-items:center; gap:14px; padding:14px 16px; cursor:pointer; }
+  .ddetail { padding:0 16px 14px; display:flex; flex-direction:column; gap:6px; }
+  .export { margin-top:24px; width:100%; padding:14px; border-radius:14px; background:transparent;
+    border:1px solid rgba(124,110,250,.3); color:#7C6EFA; font-size:14px; font-weight:500; letter-spacing:.5px; font-family:inherit; }
+  input { font-family:inherit; -webkit-user-select:text; user-select:text; }
+  .field { width:100%; padding:12px 14px; border-radius:10px; background:#0E0E12; border:1px solid #2A2A3A; color:#E8E8F0; font-size:14px; outline:none; }
+  .idfield { flex:1; padding:7px 10px; border-radius:8px; background:#0E0E12; border:1px solid #2A2A3A; color:#8A8AFA; font-size:12px; font-family:monospace; outline:none; }
+  .editcard { padding:12px 14px; border-radius:12px; background:#16161E; border:1px solid #1E1E28; margin-bottom:8px; }
+  .iconbtn { width:36px; height:36px; border-radius:9px; font-size:17px; background:#0E0E12; border:1px solid #2A2A3A; }
+  .iconbtn.on { background:rgba(124,110,250,.18); border-color:#7C6EFA; }
+  .daybtn { flex:1; padding:8px 0; border-radius:8px; font-size:12px; background:#0E0E12; border:1px solid #2A2A3A; color:#5A5A6A; }
+  .daybtn.on { background:rgba(124,110,250,.18); border-color:#7C6EFA; color:#7C6EFA; }
+  .addbox { background:#13131A; border-radius:14px; padding:16px; border:1px solid #1E1E28; margin-bottom:20px; }
+</style>
+</head>
+<body>
+<div id="app" class="wrap"></div>
+<div class="tabs">
+  <button class="tab" data-tab="check"><span class="sym">◔</span><span class="tl">Чек-лист</span></button>
+  <button class="tab" data-tab="log"><span class="sym">✦</span><span class="tl">Успехи</span></button>
+  <button class="tab" data-tab="edit"><span class="sym">⚙</span><span class="tl">Настройка</span></button>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+// ---------- ХРАНИЛИЩЕ (localStorage, переживает перезапуски) ----------
+const LS_LOG = "ec_log_v1";
+const LS_STRUCT = "ec_struct_v1";
+
+const DEFAULT_STRUCT = [
+  { id: "plan_tomorrow", label: "План на завтра", icon: "📋", days: "all" },
+  { id: "diary_entry", label: "Запись в дневнике", icon: "✏️", days: "all" },
+  { id: "clothes_ready", label: "Вещи на завтра", icon: "👕", days: "all" },
+  { id: "kitchen_ready", label: "Кухня подготовлена", icon: "🍽️", days: "all" },
+  { id: "dinner_work", label: "Обед на работу", icon: "🥗", days: [0, 2, 4] },
+];
+
+function load(key, fallback){
+  try { const r = localStorage.getItem(key); return r ? JSON.parse(r) : fallback; }
+  catch(e){ return fallback; }
+}
+function store(key, val){
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch(e){}
+}
+
+let LOG = load(LS_LOG, []);
+let STRUCT = load(LS_STRUCT, DEFAULT_STRUCT);
+
+const DAY_LABELS = ["Вс","Пн","Вт","Ср","Чт","Пт","Сб"];
+const ICONS = ["📋","✏️","👕","🍽️","🥗","💊","💧","🧘","📚","🌙","🎒","🧹","💼","🔌","🪥"];
+let tab = "check";
+let checked = {}, shimmer = {}, flying = false, expanded = null;
+let draft = JSON.parse(JSON.stringify(STRUCT));
+let nl = "", nid = "", idEdited = false, nicon = "📋", ndays = "all";
+
+function today(){ return new Date().getDay(); }
+function showsToday(it){ return it.days==="all" || (Array.isArray(it.days) && it.days.includes(today())); }
+function shortDate(){ const d=new Date(); return String(d.getDate()).padStart(2,"0")+"."+String(d.getMonth()+1).padStart(2,"0"); }
+function timeNow(){ const d=new Date(); return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0"); }
+function fmtDate(){ const d=new Date();
+  const days=["воскресенье","понедельник","вторник","среда","четверг","пятница","суббота"];
+  const m=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"];
+  return days[d.getDay()]+", "+d.getDate()+" "+m[d.getMonth()]; }
+function slugify(t){ const map={а:"a",б:"b",в:"v",г:"g",д:"d",е:"e",ё:"e",ж:"zh",з:"z",и:"i",й:"y",к:"k",л:"l",м:"m",н:"n",о:"o",п:"p",р:"r",с:"s",т:"t",у:"u",ф:"f",х:"h",ц:"ts",ч:"ch",ш:"sh",щ:"sch",ъ:"",ы:"y",ь:"",э:"e",ю:"yu",я:"ya"};
+  return t.toLowerCase().split("").map(c=>map[c]!==undefined?map[c]:c).join("").replace(/[^a-z0-9]+/g,"_").replace(/^_+|_+$/g,"").slice(0,24)||"item"; }
+function labelFor(id){ const it=STRUCT.find(i=>i.id===id); return it?{label:it.label,icon:it.icon}:{label:id,icon:"•"}; }
+function daysLabel(d){ return d==="all"?"каждый день":d.slice().sort().map(x=>DAY_LABELS[x]).join(" · "); }
+
+function showToast(msg){ const t=document.getElementById("toast");
+  t.innerHTML='<span style="color:#7C6EFA;margin-right:8px">✓</span>'+msg;
+  t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2600); }
+
+function render(){
+  document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  const app=document.getElementById("app");
+  if(tab==="check") app.innerHTML=viewCheck();
+  else if(tab==="log") app.innerHTML=viewLog();
+  else app.innerHTML=viewEdit();
+}
+
+// ---------- CHECK ----------
+function viewCheck(){
+  const items=STRUCT.filter(showsToday);
+  const done=items.filter(i=>checked[i.id]).length;
+  const all=done===items.length&&items.length>0;
+  const already=LOG.some(l=>l.date===shortDate());
+  let rows=items.map(it=>{
+    const on=checked[it.id]?"on":""; const sh=shimmer[it.id]?"shimmer":"";
+    const badge=it.days!=="all"?'<span class="badge">сегодня</span>':"";
+    return '<div class="row '+on+'" onclick="toggle(\''+it.id+'\')">'+
+      '<div class="box"><svg width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1 4L4.5 7.5L11 1" stroke="white" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>'+
+      '<span class="ic">'+it.icon+'</span><span class="lab '+sh+'">'+it.label+'</span>'+badge+'</div>';
+  }).join("");
+  const pct=items.length?(done/items.length)*100:0;
+  const status=all?'<div class="status done">✦ вечер закрыт</div>':'<div class="status">осталось '+(items.length-done)+'</div>';
+  const saveCls=done>0?(all?"save all":"save able"):"save";
+  return '<div class="eyebrow">вечерний чек-лист</div><div class="title">'+fmtDate()+'</div>'+
+    '<div class="bar"><div style="width:'+pct+'%"></div></div><div class="count">'+done+' / '+items.length+'</div>'+
+    '<div class="items'+(flying?' flying':'')+'" id="items">'+rows+'</div>'+
+    '<div class="footer">'+status+'<button class="'+saveCls+'" onclick="save()">'+(already?"обновить запись":"записать в журнал")+'</button></div>';
+}
+function toggle(id){
+  checked[id]=!checked[id];
+  if(checked[id]){ shimmer[id]=true; setTimeout(()=>{shimmer[id]=false; render();},900); }
+  render();
+}
+function save(){
+  const items=STRUCT.filter(showsToday);
+  const doneItems=items.filter(i=>checked[i.id]);
+  if(flying||doneItems.length===0) return;
+  flying=true; render();
+  const entry={ date:shortDate(), time:timeNow(), total:items.length,
+    done:doneItems.map(i=>i.id), shown:items.map(i=>i.id) };
+  setTimeout(()=>{
+    LOG=LOG.filter(l=>l.date!==entry.date); LOG.push(entry);
+    store(LS_LOG, LOG);                       // <-- сохранение на диск
+    showToast(entry.time+" · "+doneItems.length+"/"+items.length+" сохранено");
+    flying=false; render();
+  },650);
+}
+
+// ---------- LOG ----------
+function viewLog(){
+  const sorted=[...LOG].sort((a,b)=>b.date.localeCompare(a.date));
+  const total=sorted.length;
+  const perfect=sorted.filter(l=>l.done.length===l.total).length;
+  const stats={};
+  sorted.forEach(l=>(l.shown||[]).forEach(id=>{ if(!stats[id])stats[id]={shown:0,done:0}; stats[id].shown++; if(l.done.includes(id))stats[id].done++; }));
+  const rows=Object.keys(stats).map(id=>{const s=stats[id];const inf=labelFor(id);return{id,...inf,...s,rate:s.shown?s.done/s.shown:0};}).sort((a,b)=>a.rate-b.rate);
+  let perItem=rows.map(r=>{const pct=Math.round(r.rate*100);const c=r.rate>=.8?"#5EFF8F":r.rate>=.5?"#FFB23E":"#FF6E6E";
+    return '<div class="prow"><span style="font-size:16px">'+r.icon+'</span><div style="flex:1"><div style="color:#C8C8D8;font-size:13px">'+r.label+'</div>'+
+      '<div class="pb"><div style="width:'+pct+'%;background:'+c+'"></div></div></div><div style="color:'+c+';font-size:12px;min-width:58px;text-align:right">'+r.done+'/'+r.shown+' · '+pct+'%</div></div>';
+  }).join("");
+  let daily=sorted.map((l,idx)=>{
+    const isP=l.done.length===l.total; const open=expanded===idx;
+    let detail="";
+    if(open){ detail='<div class="ddetail">'+(l.shown||l.done).map(id=>{const inf=labelFor(id);const wd=l.done.includes(id);
+      return '<div style="display:flex;align-items:center;gap:9px"><span style="font-size:13px;opacity:'+(wd?1:.4)+'">'+inf.icon+'</span>'+
+      '<span style="flex:1;font-size:13px;color:'+(wd?"#C8C8D8":"#4A4A5A")+'">'+inf.label+'</span>'+
+      '<span style="font-size:13px;color:'+(wd?"#5EFF8F":"#4A4A5A")+'">'+(wd?"✓":"—")+'</span></div>';}).join("")+'</div>'; }
+    return '<div class="drow"><div class="dhead" onclick="exp('+idx+')">'+
+      '<div style="color:#E8E8F0;font-size:15px;min-width:48px">'+l.date+'</div>'+
+      '<div style="color:#3A3A4A;font-size:12px;min-width:42px">'+l.time+'</div>'+
+      '<div style="flex:1;height:4px;background:#1E1E28;border-radius:2px;overflow:hidden"><div style="height:100%;width:'+(l.done.length/l.total*100)+'%;background:'+(isP?"#5EFF8F":"#7C6EFA")+';border-radius:2px"></div></div>'+
+      '<div style="color:'+(isP?"#5EFF8F":"#C8C8D8")+';font-size:13px;min-width:34px;text-align:right">'+l.done.length+'/'+l.total+'</div>'+
+      '<span style="color:#3A3A4A;font-size:11px;transform:'+(open?"rotate(180deg)":"none")+';transition:transform .2s">▾</span></div>'+detail+'</div>';
+  }).join("");
+  return '<div class="eyebrow">успехи</div><div class="title">История вечеров</div>'+
+    '<div class="stat" style="margin-top:24px"><div><div class="n" style="color:#7C6EFA">'+total+'</div><div class="l">всего вечеров</div></div>'+
+    '<div><div class="n" style="color:#5EFF8F">'+perfect+'</div><div class="l">идеальных</div></div></div>'+
+    '<div class="sec">по пунктам</div>'+(perItem||'<div style="color:#3A3A4A;font-size:13px;margin-bottom:24px">пока нет данных</div>')+
+    '<div class="sec" style="margin-top:24px">по дням</div>'+(daily||'<div style="color:#3A3A4A;font-size:13px">записей ещё нет</div>')+
+    '<button class="export" onclick="doExport()">⬆ экспортировать данные</button>'+
+    '<div style="color:#2A2A3A;font-size:11px;text-align:center;margin-top:10px">данные хранятся на этом устройстве</div>';
+}
+function exp(i){ expanded=expanded===i?null:i; render(); }
+function doExport(){
+  const json=JSON.stringify(LOG,null,2);
+  if(navigator.share){
+    const blob=new Blob([json],{type:"application/json"});
+    const file=new File([blob],"checklist-export.json",{type:"application/json"});
+    if(navigator.canShare && navigator.canShare({files:[file]})){
+      navigator.share({files:[file], title:"Чек-лист"}).catch(()=>{});
+      return;
+    }
+    navigator.share({text:json}).catch(()=>{});
+    return;
+  }
+  if(navigator.clipboard){ navigator.clipboard.writeText(json); showToast("скопировано в буфер"); }
+  else showToast("экспорт недоступен");
+}
+
+// ---------- EDIT ----------
+function viewEdit(){
+  const dirty=JSON.stringify(draft)!==JSON.stringify(STRUCT);
+  let list=draft.map((it,idx)=>{
+    return '<div class="editcard"><div style="display:flex;align-items:center;gap:10px">'+
+      '<div style="display:flex;flex-direction:column;gap:2px">'+
+      '<button onclick="mv('+idx+',-1)" style="background:none;border:none;color:'+(idx===0?"#23232E":"#5A5A6A")+';font-size:11px;padding:0;line-height:1">▲</button>'+
+      '<button onclick="mv('+idx+',1)" style="background:none;border:none;color:'+(idx===draft.length-1?"#23232E":"#5A5A6A")+';font-size:11px;padding:0;line-height:1">▼</button></div>'+
+      '<span style="font-size:18px">'+it.icon+'</span>'+
+      '<div style="flex:1"><div style="color:#C8C8D8;font-size:14px">'+it.label+'</div><div style="color:#3A3A4A;font-size:11px;margin-top:2px">'+daysLabel(it.days)+'</div></div>'+
+      '<button onclick="rm(\''+it.id+'\')" style="background:none;border:none;color:#3A3A4A;font-size:17px;padding:4px;line-height:1">✕</button></div>'+
+      '<div style="display:flex;align-items:center;gap:8px;margin-top:10px"><span style="color:#3A3A4A;font-size:11px;font-family:monospace">id</span>'+
+      '<input class="idfield" value="'+it.id+'" oninput="upid('+idx+',this.value)"></div></div>';
+  }).join("");
+  const idConflict=draft.some(i=>i.id===nid)&&nid!=="";
+  const canAdd=nl.trim()&&nid&&!idConflict;
+  let iconBtns=ICONS.map(ic=>'<button class="iconbtn '+(nicon===ic?"on":"")+'" onclick="setIcon(\''+ic+'\')">'+ic+'</button>').join("");
+  let dayBtns='<button class="daybtn '+(ndays==="all"?"on":"")+'" onclick="setAllDays()">Все</button>'+
+    DAY_LABELS.map((d,idx)=>'<button class="daybtn '+(ndays!=="all"&&ndays.includes(idx)?"on":"")+'" onclick="tglDay('+idx+')">'+d+'</button>').join("");
+  return '<div class="eyebrow">настройка</div><div class="title">Структура чек-листа</div>'+
+    '<div style="margin-top:24px">'+list+'</div>'+
+    '<div class="addbox"><div class="sec">новый пункт</div>'+
+    '<input class="field" placeholder="Название пункта" value="'+nl.replace(/"/g,"&quot;")+'" oninput="setLabel(this.value)" style="margin-bottom:10px">'+
+    '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="color:#3A3A4A;font-size:11px;font-family:monospace">id</span>'+
+    '<input id="newIdField" class="idfield" placeholder="ключ_для_json" value="'+nid+'" oninput="setNid(this.value)" style="border-color:'+(idConflict?"#FF6E6E":"#2A2A3A")+'"></div>'+
+    (idConflict?'<div style="color:#FF6E6E;font-size:11px;margin-bottom:10px">такой id уже используется</div>':'')+
+    '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">'+iconBtns+'</div>'+
+    '<div style="color:#5A5A6A;font-size:11px;margin-bottom:8px">дни показа</div>'+
+    '<div style="display:flex;gap:5px;margin-bottom:16px">'+dayBtns+'</div>'+
+    '<button onclick="add()" style="width:100%;padding:12px;border-radius:10px;border:none;font-size:14px;font-weight:500;font-family:inherit;'+
+      (canAdd?'background:#23233A;color:#C8C8D8':'background:#16161E;color:#2E2E4E')+'">+ добавить пункт</button></div>'+
+    '<button onclick="saveStruct()" style="width:100%;padding:14px;border-radius:14px;border:none;font-size:14px;font-weight:500;letter-spacing:.5px;font-family:inherit;'+
+      (dirty?'background:#7C6EFA;color:#fff;box-shadow:0 4px 20px rgba(124,110,250,.3)':'background:#16161E;color:#2E2E4E')+'">'+(dirty?"сохранить структуру":"изменений нет")+'</button>';
+}
+function mv(idx,dir){ const t=idx+dir; if(t<0||t>=draft.length)return; const a=draft[idx]; draft[idx]=draft[t]; draft[t]=a; render(); }
+function rm(id){ draft=draft.filter(i=>i.id!==id); render(); }
+// Поля ввода НЕ вызывают render() — иначе input пересоздаётся и теряется фокус
+// (клавиатура закрывается). Просто пишем в state, обновляем зависимые поля точечно.
+function upid(idx,v){ draft[idx].id=v.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24); }
+function setLabel(v){
+  nl=v;
+  if(!idEdited){
+    nid=slugify(v);
+    const idInput=document.getElementById("newIdField");
+    if(idInput && document.activeElement!==idInput) idInput.value=nid;
+  }
+}
+function setNid(v){ idEdited=true; nid=v.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24); }
+function setIcon(ic){ nicon=ic; render(); }
+function setAllDays(){ ndays="all"; render(); }
+function tglDay(d){ if(ndays==="all"){ndays=[d];} else if(ndays.includes(d)){ndays=ndays.filter(x=>x!==d); if(!ndays.length)ndays="all";} else {ndays=[...ndays,d];} render(); }
+function add(){ const idConflict=draft.some(i=>i.id===nid)&&nid!==""; if(!nl.trim()||!nid||idConflict)return;
+  draft.push({id:nid,label:nl.trim(),icon:nicon,days:ndays}); nl="";nid="";idEdited=false;nicon="📋";ndays="all"; render(); }
+function saveStruct(){ STRUCT=JSON.parse(JSON.stringify(draft)); store(LS_STRUCT, STRUCT); showToast("структура сохранена"); render(); }
+
+// expose handlers for inline onclick
+window.toggle=toggle; window.save=save; window.exp=exp; window.doExport=doExport;
+window.mv=mv; window.rm=rm; window.upid=upid; window.setLabel=setLabel; window.setNid=setNid;
+window.setIcon=setIcon; window.setAllDays=setAllDays; window.tglDay=tglDay; window.add=add; window.saveStruct=saveStruct;
+
+document.querySelectorAll(".tab").forEach(b=>b.addEventListener("click",()=>{ tab=b.dataset.tab; expanded=null; render(); }));
+render();
+
+// service worker для оффлайна (необязательно, но делает PWA «настоящей»)
+if("serviceWorker" in navigator){
+  navigator.serviceWorker.register("sw.js").catch(()=>{});
+}
+</script>
+</body>
+</html>
