@@ -262,7 +262,7 @@ function viewEdit(){
     '<div class="addbox"><div class="sec">новый пункт</div>'+
     '<input class="field" placeholder="Название пункта" value="'+nl.replace(/"/g,"&quot;")+'" oninput="setLabel(this.value)" style="margin-bottom:10px">'+
     '<div style="display:flex;align-items:center;gap:8px;margin-bottom:12px"><span style="color:#3A3A4A;font-size:11px;font-family:monospace">id</span>'+
-    '<input class="idfield" placeholder="ключ_для_json" value="'+nid+'" oninput="setNid(this.value)" style="border-color:'+(idConflict?"#FF6E6E":"#2A2A3A")+'"></div>'+
+    '<input id="newIdField" class="idfield" placeholder="ключ_для_json" value="'+nid+'" oninput="setNid(this.value)" style="border-color:'+(idConflict?"#FF6E6E":"#2A2A3A")+'"></div>'+
     (idConflict?'<div style="color:#FF6E6E;font-size:11px;margin-bottom:10px">такой id уже используется</div>':'')+
     '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px">'+iconBtns+'</div>'+
     '<div style="color:#5A5A6A;font-size:11px;margin-bottom:8px">дни показа</div>'+
@@ -274,9 +274,18 @@ function viewEdit(){
 }
 function mv(idx,dir){ const t=idx+dir; if(t<0||t>=draft.length)return; const a=draft[idx]; draft[idx]=draft[t]; draft[t]=a; render(); }
 function rm(id){ draft=draft.filter(i=>i.id!==id); render(); }
+// Поля ввода НЕ вызывают render() — иначе input пересоздаётся и теряется фокус
+// (клавиатура закрывается). Просто пишем в state, обновляем зависимые поля точечно.
 function upid(idx,v){ draft[idx].id=v.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24); }
-function setLabel(v){ nl=v; if(!idEdited) nid=slugify(v); render(); }
-function setNid(v){ idEdited=true; nid=v.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24); render(); }
+function setLabel(v){
+  nl=v;
+  if(!idEdited){
+    nid=slugify(v);
+    const idInput=document.getElementById("newIdField");
+    if(idInput && document.activeElement!==idInput) idInput.value=nid;
+  }
+}
+function setNid(v){ idEdited=true; nid=v.replace(/[^a-zA-Z0-9_]/g,"").slice(0,24); }
 function setIcon(ic){ nicon=ic; render(); }
 function setAllDays(){ ndays="all"; render(); }
 function tglDay(d){ if(ndays==="all"){ndays=[d];} else if(ndays.includes(d)){ndays=ndays.filter(x=>x!==d); if(!ndays.length)ndays="all";} else {ndays=[...ndays,d];} render(); }
